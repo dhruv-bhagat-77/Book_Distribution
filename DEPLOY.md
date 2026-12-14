@@ -23,26 +23,55 @@ Deploy in this order: **1. API → 2. Vercel app → 3. allow the Vercel address
 
 The project includes a `Dockerfile` (`BookDistributionApi/BookDistributionApi/Dockerfile`), so any Docker host works.
 
-### Option A: Render (simplest; free plan available)
+### Option A: Render free + keep-awake ping (chosen)
 
-1. Push `BookDistributionApi` to a GitHub repository.
-2. render.com → **New → Web Service** → pick the repository.
-   - **Language**: Docker
-   - **Root Directory**: `BookDistributionApi` (the folder that contains the `Dockerfile`)
-   - **Health Check Path**: `/health`
-3. **Environment variables**:
+#### a. Put the API on GitHub
+
+The API folder (`C:\Projects\dotnet\BookDistributionApi`) is its own repository. On github.com create an **empty,
+private** repository (no README), e.g. `Book_Distribution_Api`, then:
+
+```
+cd C:\Projects\dotnet\BookDistributionApi
+git init -b main
+git add .
+git commit -m "Book distribution API"
+git remote add origin https://github.com/<your-account>/Book_Distribution_Api.git
+git push -u origin main
+```
+
+No secrets are in the repository: the connection string lives in user secrets on your PC and in Render's settings.
+
+#### b. Create the service from the Blueprint
+
+The repository has a `render.yaml` that sets everything up (Docker, free plan, Singapore region next to Supabase,
+health check `/health`, redeploy on every push).
+
+1. render.com → sign up/in **with GitHub** → **New → Blueprint**.
+2. Give Render access to the `Book_Distribution_Api` repository and pick it.
+3. Render asks for three values:
 
    | Key | Value |
    | --- | --- |
-   | `ConnectionStrings__Default` | your Supabase connection string (same as in user secrets) |
-   | `GroupPin__Pin` | the real group PIN, 6+ digits |
-   | `Cors__AllowedOrigins__0` | leave empty for now; set in step 3 |
+   | `ConnectionStrings__Default` | your Supabase connection string (`dotnet user-secrets list` in the API project shows it; don't share that output) |
+   | `GroupPin__Pin` | the real group PIN, 6+ digits (not 1234) |
+   | `Cors__AllowedOrigins__0` | your Vercel address if you know it, otherwise any placeholder (e.g. `https://example.com`) and fix it in step 3 |
 
-4. Create the service and note its address, e.g. `https://book-distribution-api.onrender.com`.
-   Check `https://…onrender.com/health` returns `{"status":"ok"}`.
+4. **Apply**. The first build takes ~5 minutes. Note the address, e.g. `https://book-distribution-api.onrender.com`,
+   and check `https://…onrender.com/health` returns `{"status":"ok"}`.
 
-Render's free plan sleeps after 15 minutes without use; the first request after that takes ~1 minute. The paid
-"Starter" plan keeps it awake.
+(Without the Blueprint: **New → Web Service**, Language **Docker**, Root Directory `BookDistributionApi`, Region
+Singapore, Instance type Free, Health Check Path `/health`, and the same three environment variables.)
+
+#### c. Keep it awake with UptimeRobot
+
+Render's free plan sleeps after 15 minutes without requests. A free monitor that calls the API every 5 minutes keeps
+it awake all the time (one service running all month uses ~744 of the 750 free hours).
+
+1. uptimerobot.com → free account → **New monitor**.
+2. Type **HTTP(s)**, URL `https://<your-api>.onrender.com/health`, interval **5 minutes**.
+3. Add your email as alert contact: you also get an email if the API ever goes down.
+
+Render may still restart the service now and then (e.g. after a deploy or maintenance); it's back within a minute.
 
 ### Option B: Azure App Service (runs .NET directly)
 
@@ -117,6 +146,7 @@ until the connection is back. Nothing is saved while offline.
 ## Checklist
 
 - [ ] API `/health` returns ok
+- [ ] UptimeRobot pings `/health` every 5 minutes
 - [ ] `GroupPin__Pin` set to a real 6+ digit PIN (not 1234)
 - [ ] Vercel `VITE_API_BASE` = API address, redeployed after setting it
 - [ ] API `Cors__AllowedOrigins__0` = Vercel address, API restarted
