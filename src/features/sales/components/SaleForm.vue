@@ -1,0 +1,165 @@
+<script setup lang="ts">
+import { ref, computed, nextTick, reactive, watch } from 'vue'
+import type { PaymentMode, PriceType, Sale, SaleInput } from '@/core/types'
+import { PAYMENT_MODES, PRICE_TYPES } from '@/core/constants'
+import { lineTotal, priceFor } from '@/core/utils/calc'
+import { formatMoney, formatNumber, todayISO } from '@/core/utils/format'
+import { useInventoryStore, useItemsStore, useSalesStore, useUiStore } from '@/stores'
+import SegmentedControl from '@/components/ui/SegmentedControl.vue'
+import { usePeople } from '@/composables/usePeople'
+
+const props = defineProps<{ editing: Sale | null }>()
+const emit = defineEmits<{ done: [] }>()
+
+const itemsStore = useItemsStore()
+const inventory = useInventoryStore()
+const salesStore = useSalesStore()
+const ui = useUiStore()
+const saving = ref(false)
+const people = usePeople()
+
+const blank = (paymentMode: PaymentMode = 'Cash') => ({
+  itemId: '',
+  qty: null as number | null,
+  priceType: 'Regular' as PriceType,
+  unitPrice: null as number | null,
+  customer: '',
+  person: ui.lastPerson,
+  paymentMode,
+  paymentRef: '',
+  date: todayISO(),
+})
+const form = reactive(blank())
+
+const selectedItem = computed(() => itemsStore.byId.get(form.itemId) ?? null)
+const canSponsor = computed(() => selectedItem.value?.sponsoredPrice != null)
+
+// while loading a sale for editing, keep its saved price
+let hydrating = false
+watch(
+  () => props.editing,
+  async (sale) => {
+    hydrating = true
+    if (sale) {
+      const { itemId, qty, priceType, unitPrice, customer, paymentMode, paymentRef, date } = sale
+      const person = sale.person ?? ''
+      Object.assign(form, { itemId, qty, priceType, unitPrice, customer, person, paymentMode, paymentRef, date })
+    } else Object.assign(form, blank(form.paymentMode))
+    await nextTick()
+    hydrating = false
+  },
+  { immediate: true },
+)
+
+// choosing an item or Regular/Sponsored fills in the price
+watch([() => form.itemId, () => form.priceType], () => {
+  const item = selectedItem.value
+  if (hydrating || !item) return
+  if (!canSponsor.value) form.priceType = 'Regular'
+  form.unitPrice = priceFor(item, form.priceType)
+})
+
+const priceLabel = (type: PriceType): string => {
+  const item = selectedItem.value
+  return item ? `${type} ${formatMoney(priceFor(item, type)).replace('.00', '')}` : type
+}
+
+const total = computed(() => lineTotal(Number(form.qty) || 0, Number(form.unitPrice) || 0))
+const available = computed(() => (form.itemId ? inventory.available(form.itemId, props.editing?.id) : null))
+const overStock = computed(() => available.value !== null && Number(form.qty) > available.value)
+
+async function submit(): Promise<void> {
+  if (saving.value) return
+  const input: SaleInput = {
+    itemId: form.itemId,
+    qty: Number(form.qty),
+    priceType: form.priceType,
+    unitPrice: Number(form.unitPrice),
+    customer: form.customer,
+    person: form.person,
+    paymentMode: form.paymentMode,
+    paymentRef: form.paymentRef,
+    date: form.date,
+  }
+  saving.value = true
+  const result = await (props.editing ? salesStore.update(props.editing.id, input) : salesStore.create(input))
+  saving.value = false
+  if (!result.ok) return ui.notify(result.error, 'error')
+  ui.lastPerson = input.person.trim()
+  const left = inventory.lineByItem.get(input.itemId)?.stock ?? 0
+  ui.notify(
+    `${props.editing ? 'Sale updated' : `Sold · ${formatMoney(total.value)} · ${input.paymentMode}`} · ${formatNumber(left)} left in stock`,
+  )
+  Object.assign(form, blank(form.paymentMode)) // keep last payment mode for quick repeat sales
+  emit('done')
+}
+</script>
+
+<template>
+  <form class="glass panel form" autocomplete="off" @submit.prevent="submit">
+    <h2>{{ editing ? 'Edit sale' : 'New sale' }}</h2>
+
+    <label class="field">
+      Book / item
+      <select v-model="form.itemId" required>
+        <option value="">Choose item…</option>
+        <option v-for="line in inventory.stockLines" :key="line.item.id" :value="line.item.id">
+          {{ line.item.name }} · {{ formatNumber(line.stock) }} in stock
+        </option>
+      </select>
+    </label>
+    <RouterLink v-if="!itemsStore.items.length" to="/items">Add items first →</RouterLink>
+
+    <div v-if="canSponsor" class="field">
+      Price
+      <div class="seg" role="radiogroup" aria-label="Price">
+        <label
+          v-for="t in PRICE_TYPES"
+          :key="t"
+          class="seg-opt"
+          :class="[`tone-${t.toLowerCase()}`, { on: form.priceType === t }]"
+        >
+          <input v-model="form.priceType" type="radio" name="priceType" :value="t" />{{ priceLabel(t) }}
+        </label>
+      </div>
+    </div>
+
+    <div class="row2">
+      <label class="field">Quantity<input v-model.number="form.qty" type="number" min="1" step="1" required /></label>
+      <label class="field">
+        Price / piece<input v-model.number="form.unitPrice" type="number" min="0" step="0.01" required />
+      </label>
+    </div>
+
+    <div v-if="available !== null" class="stock-box" :class="{ warn: overStock }">
+      <div><small>In stock now</small><b>{{ formatNumber(available) }}</b></div>
+      <div><small>Remaining after sale</small><b>{{ formatNumber(available - (Number(form.qty) || 0)) }}</b></div>
+    </div>
+    <p v-if="overStock && available !== null" class="hint warn">Only {{ formatNumber(available) }} in stock for this item.</p>
+
+    <div class="field">
+      Payment
+      <SegmentedControl v-model="form.paymentMode" :options="PAYMENT_MODES" name="paymentMode" label="Payment mode" />
+    </div>
+    <label v-if="form.paymentMode === 'GPay'" class="field">
+      GPay / UPI reference (optional)<input v-model="form.paymentRef" placeholder="Transaction ID" />
+    </label>
+
+    <div class="row2">
+      <label class="field">
+        Person (who sold)
+        <input v-model="form.person" list="people-list" placeholder="Your name" required />
+      </label>
+      <label class="field">Customer / place<input v-model="form.customer" /></label>
+    </div>
+    <datalist id="people-list"><option v-for="p in people" :key="p" :value="p" /></datalist>
+    <label class="field">Date<input v-model="form.date" type="date" required /></label>
+
+    <div class="total"><span>Total (qty × price)</span><b>{{ formatMoney(total) }}</b></div>
+
+    <div class="btns">
+      <button type="submit" class="btn primary" :disabled="overStock || saving">{{ editing ? 'Save changes' : 'Add sale' }}</button>
+      <button v-if="editing" type="button" class="btn ghost" @click="emit('done')">Cancel</button>
+    </div>
+  </form>
+</template>

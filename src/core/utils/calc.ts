@@ -1,0 +1,102 @@
+import type { Item, PriceType, Purchase, Sale, SalesSummary, StockLine } from '@/core/types'
+
+const round2 = (n: number) => Math.round(n * 100) / 100
+
+/** Automatic amount: quantity × price. */
+export const lineTotal = (qty: number, unitPrice: number): number => round2((qty || 0) * (unitPrice || 0))
+
+/** Price of an item for the chosen price type (falls back to regular if it can't be sponsored). */
+export const priceFor = (item: Item, type: PriceType): number =>
+  type === 'Sponsored' && item.sponsoredPrice != null ? item.sponsoredPrice : item.price
+
+export function buildStockLines(items: Item[], purchases: Purchase[], sales: Sale[]): StockLine[] {
+  const acc = new Map(items.map((item) => [item.id, { item, bought: 0, sold: 0 }]))
+  for (const p of purchases) {
+    const a = acc.get(p.itemId)
+    if (a) a.bought += p.qty
+  }
+  for (const s of sales) {
+    const a = acc.get(s.itemId)
+    if (a) a.sold += s.qty
+  }
+  return [...acc.values()]
+    .map((a) => ({ ...a, stock: a.bought - a.sold }))
+    .sort((a, b) => a.item.name.localeCompare(b.item.name))
+}
+
+/** Pieces available for an item, optionally ignoring one sale (when editing it). */
+export function availableQty(itemId: string, purchases: Purchase[], sales: Sale[], exceptSaleId?: string): number {
+  let qty = 0
+  for (const p of purchases) if (p.itemId === itemId) qty += p.qty
+  for (const s of sales) if (s.itemId === itemId && s.id !== exceptSaleId) qty -= s.qty
+  return qty
+}
+
+const emptySummary = (): SalesSummary => ({ count: 0, qty: 0, revenue: 0, cash: 0, gpay: 0, sponsoredQty: 0 })
+
+function addSale(sum: SalesSummary, s: Sale): void {
+  const amount = lineTotal(s.qty, s.unitPrice)
+  sum.count++
+  sum.qty += s.qty
+  sum.revenue = round2(sum.revenue + amount)
+  if (s.paymentMode === 'GPay') sum.gpay = round2(sum.gpay + amount)
+  else sum.cash = round2(sum.cash + amount)
+  if (s.priceType === 'Sponsored') sum.sponsoredQty += s.qty
+}
+
+export function summarizeSales(sales: Sale[]): SalesSummary {
+  const sum = emptySummary()
+  for (const s of sales) addSale(sum, s)
+  return sum
+}
+
+export function groupSalesByItem(
+  sales: Sale[],
+  itemsById: Map<string, Item>,
+): Array<SalesSummary & { itemId: string; name: string }> {
+  const groups = new Map<string, SalesSummary & { itemId: string; name: string }>()
+  for (const s of sales) {
+    let g = groups.get(s.itemId)
+    if (!g) {
+      g = { ...emptySummary(), itemId: s.itemId, name: itemsById.get(s.itemId)?.name ?? 'Unknown item' }
+      groups.set(s.itemId, g)
+    }
+    addSale(g, s)
+  }
+  return [...groups.values()].sort((a, b) => b.revenue - a.revenue)
+}
+
+/** Label used for entries saved before the Person field existed. */
+export const NO_PERSON = 'Not set'
+
+export const personOf = (entry: { person?: string }): string => entry.person?.trim() || NO_PERSON
+
+export function groupSalesByPerson(sales: Sale[]): Array<SalesSummary & { person: string }> {
+  const groups = new Map<string, SalesSummary & { person: string }>()
+  for (const s of sales) {
+    const person = personOf(s)
+    let g = groups.get(person.toLowerCase())
+    if (!g) {
+      g = { ...emptySummary(), person }
+      groups.set(person.toLowerCase(), g)
+    }
+    addSale(g, s)
+  }
+  return [...groups.values()].sort((a, b) => b.revenue - a.revenue)
+}
+
+export function groupSalesByDay(sales: Sale[]): Array<{ date: string; cash: number; gpay: number; total: number }> {
+  const days = new Map<string, { date: string; cash: number; gpay: number; total: number }>()
+  for (const s of sales) {
+    let d = days.get(s.date)
+    if (!d) {
+      d = { date: s.date, cash: 0, gpay: 0, total: 0 }
+      days.set(s.date, d)
+    }
+    const amount = lineTotal(s.qty, s.unitPrice)
+    if (s.paymentMode === 'GPay') d.gpay += amount
+    else d.cash += amount
+    d.total += amount
+  }
+  return [...days.values()].sort((a, b) => b.date.localeCompare(a.date))
+}

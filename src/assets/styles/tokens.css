@@ -1,0 +1,30 @@
+/* Design tokens: glassmorphism, saffron + peacock blue on deep indigo */
+:root {
+  color-scheme: dark;
+  --font-body: Inter, system-ui, sans-serif;
+  --font-head: 'Inter Tight', Inter, sans-serif;
+
+  --ink: #fff;
+  --mute: rgba(255, 255, 255, 0.72);
+  --faint: rgba(255, 255, 255, 0.45);
+
+  --glass: rgba(255, 255, 255, 0.11);
+  --glass-strong: rgba(255, 255, 255, 0.18);
+  --edge: rgba(255, 255, 255, 0.26);
+  --line: rgba(255, 255, 255, 0.14);
+  --blur: blur(18px) saturate(160%);
+  --shadow: 0 8px 32px rgba(10, 5, 30, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+
+  --accent: #ff9a3c;
+  --accent-2: #ff7a2f;
+  --on-accent: #2a1300;
+  --cash: #7ee2a8;
+  --gpay: #4fc3f7;
+  --danger: #ff6b6b;
+
+  --radius: 18px;
+  --radius-sm: 12px;
+  --sidebar-w: 264px;
+  --sidebar-w-collapsed: 78px;
+  --gap: 20px;
+}
