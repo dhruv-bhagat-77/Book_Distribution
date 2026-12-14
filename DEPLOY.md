@@ -25,19 +25,11 @@ The project includes a `Dockerfile` (`BookDistributionApi/BookDistributionApi/Do
 
 ### Option A: Render free + keep-awake ping (chosen)
 
-#### a. Put the API on GitHub
+#### a. The API on GitHub
 
-The API folder (`C:\Projects\dotnet\BookDistributionApi`) is its own repository. On github.com create an **empty,
-private** repository (no README), e.g. `Book_Distribution_Api`, then:
-
-```
-cd C:\Projects\dotnet\BookDistributionApi
-git init -b main
-git add .
-git commit -m "Book distribution API"
-git remote add origin https://github.com/<your-account>/Book_Distribution_Api.git
-git push -u origin main
-```
+The API is in **github.com/dhruv-bhagat-77/BookDistributionApi** (branch `master`). The repository is the project
+folder `C:\Projects\dotnet\BookDistributionApi\BookDistributionApi`, so `Dockerfile` and `render.yaml` sit at its top.
+Push new changes from that folder (or Visual Studio's Git Changes window); Render redeploys after every push.
 
 No secrets are in the repository: the connection string lives in user secrets on your PC and in Render's settings.
 
@@ -47,7 +39,7 @@ The repository has a `render.yaml` that sets everything up (Docker, free plan, S
 health check `/health`, redeploy on every push).
 
 1. render.com → sign up/in **with GitHub** → **New → Blueprint**.
-2. Give Render access to the `Book_Distribution_Api` repository and pick it.
+2. Give Render access to the `BookDistributionApi` repository and pick it.
 3. Render asks for three values:
 
    | Key | Value |
@@ -59,7 +51,7 @@ health check `/health`, redeploy on every push).
 4. **Apply**. The first build takes ~5 minutes. Note the address, e.g. `https://book-distribution-api.onrender.com`,
    and check `https://…onrender.com/health` returns `{"status":"ok"}`.
 
-(Without the Blueprint: **New → Web Service**, Language **Docker**, Root Directory `BookDistributionApi`, Region
+(Without the Blueprint: **New → Web Service**, Language **Docker**, Root Directory empty, Region
 Singapore, Instance type Free, Health Check Path `/health`, and the same three environment variables.)
 
 #### c. Keep it awake with UptimeRobot
