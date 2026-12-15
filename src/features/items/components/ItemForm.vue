@@ -42,9 +42,12 @@ async function submit(): Promise<void> {
 <template>
   <form class="glass panel form" autocomplete="off" @submit.prevent="submit">
     <h2>{{ editing ? 'Edit item' : 'Add item' }}</h2>
-    <label class="field">Book / item name<input v-model="form.name" placeholder="e.g. Bhagavad Gita (Marathi)" required /></label>
+    <p class="req-note"><span class="req" aria-hidden="true">*</span> Required</p>
+    <label class="field">
+      <span>Book / item name<span class="req" aria-hidden="true">*</span></span><input v-model="form.name" placeholder="e.g. Bhagavad Gita (Marathi)" required /></label>
     <div class="row2">
-      <label class="field">Price<input v-model.number="form.price" type="number" min="0" step="0.01" required /></label>
+      <label class="field">
+        <span>Price<span class="req" aria-hidden="true">*</span></span><input v-model.number="form.price" type="number" min="0" step="0.01" required /></label>
       <label class="field">
         Sponsored price (optional)
         <input v-model.number="form.sponsoredPrice" type="number" min="0" step="0.01" placeholder="Not sponsored" />

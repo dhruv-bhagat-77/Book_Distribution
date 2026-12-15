@@ -9,6 +9,7 @@ import EmptyState from '@/components/ui/EmptyState.vue'
 const inventory = useInventoryStore()
 const ui = useUiStore()
 const maxBought = computed(() => Math.max(1, ...inventory.stockLines.map((l) => l.bought)))
+const hasSponsored = (l: StockLine): boolean => l.item.sponsoredPrice != null || l.sponsored.bought > 0
 const sum = (f: (l: StockLine) => number) => inventory.stockLines.reduce((a, l) => a + f(l), 0)
 </script>
 
@@ -41,6 +42,8 @@ const sum = (f: (l: StockLine) => number) => inventory.stockLines.reduce((a, l) 
               <th>Item</th>
               <th class="num">Bought</th>
               <th class="num">Sold</th>
+              <th class="num">Regular left</th>
+              <th class="num">Sponsored left</th>
               <th class="num">Remaining</th>
               <th class="level-col">Level</th>
             </tr>
@@ -54,6 +57,8 @@ const sum = (f: (l: StockLine) => number) => inventory.stockLines.reduce((a, l) 
               </td>
               <td class="num">{{ formatNumber(l.bought) }}</td>
               <td class="num">{{ formatNumber(l.sold) }}</td>
+              <td class="num">{{ formatNumber(l.regular.stock) }}</td>
+              <td class="num">{{ hasSponsored(l) ? formatNumber(l.sponsored.stock) : '–' }}</td>
               <td class="num" :class="{ neg: inventory.isLow(l) }">
                 <b>{{ formatNumber(l.stock) }}</b>
               </td>
@@ -69,13 +74,18 @@ const sum = (f: (l: StockLine) => number) => inventory.stockLines.reduce((a, l) 
               <td>Total</td>
               <td class="num">{{ formatNumber(sum((l) => l.bought)) }}</td>
               <td class="num">{{ formatNumber(sum((l) => l.sold)) }}</td>
+              <td class="num">{{ formatNumber(sum((l) => l.regular.stock)) }}</td>
+              <td class="num">{{ formatNumber(sum((l) => l.sponsored.stock)) }}</td>
               <td class="num">{{ formatNumber(sum((l) => l.stock)) }}</td>
               <td></td>
             </tr>
           </tfoot>
         </table>
       </div>
-      <p class="note">Remaining = bought − sold. It updates automatically on every buy and sell.</p>
+      <p class="note">
+        Remaining = bought − sold, counted separately for regular and sponsored copies. Sponsored sales use sponsored
+        copies only. It updates automatically on every buy and sell.
+      </p>
     </section>
   </div>
 </template>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import type { StockLine } from '@/core/types'
 import { formatMoney, formatNumber } from '@/core/utils/format'
 import { byDateDesc } from '@/core/utils/sort'
 import { useInventoryStore, useSalesStore } from '@/stores'
@@ -14,6 +15,8 @@ const salesStore = useSalesStore()
 const s = computed(() => inventory.salesSummary)
 const recent = computed(() => [...salesStore.sales].sort(byDateDesc).slice(0, 6))
 
+// show the Regular/Sponsored split only for items that can be (or were) sponsored
+const hasSponsored = (l: StockLine): boolean => l.item.sponsoredPrice != null || l.sponsored.bought > 0
 const maxStock = computed(() => Math.max(1, ...inventory.stockLines.map((l) => l.stock)))
 const barWidth = (stock: number): string => `${(Math.max(0, stock) / maxStock.value) * 100}%`
 </script>
@@ -51,6 +54,9 @@ const barWidth = (stock: number): string => `${(Math.max(0, stock) / maxStock.va
           <span class="stock-sub">
             {{ l.stock <= 0 ? 'Out of stock' : inventory.isLow(l) ? 'Low stock' : 'in stock' }}
             · {{ formatNumber(l.sold) }} sold
+          </span>
+          <span v-if="hasSponsored(l)" class="stock-split">
+            {{ formatNumber(l.regular.stock) }} regular · {{ formatNumber(l.sponsored.stock) }} sponsored
           </span>
           <div class="bar"><i :class="{ low: inventory.isLow(l) }" :style="{ width: barWidth(l.stock) }" /></div>
         </div>

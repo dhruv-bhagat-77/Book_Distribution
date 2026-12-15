@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { Purchase } from '@/core/types'
+import { purchaseType } from '@/core/utils/calc'
 import { formatNumber } from '@/core/utils/format'
 import { useItemsStore } from '@/stores'
 import EmptyState from '@/components/ui/EmptyState.vue'
@@ -27,7 +28,10 @@ const totalQty = computed(() => props.rows.reduce((a, p) => a + p.qty, 0))
       <tbody>
         <tr v-for="p in rows" :key="p.id" :class="{ editing: p.id === editingId }">
           <td class="nowrap">{{ p.date }}</td>
-          <td>{{ itemsStore.nameOf(p.itemId) }}</td>
+          <td>
+            {{ itemsStore.nameOf(p.itemId) }}
+            <small v-if="purchaseType(p) === 'Sponsored'" class="ref">Sponsored</small>
+          </td>
           <td class="num"><b>{{ formatNumber(p.qty) }}</b></td>
           <td>
             <div class="btns nowrap">

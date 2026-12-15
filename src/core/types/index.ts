@@ -19,6 +19,8 @@ export interface Purchase {
   id: string
   itemId: string
   qty: number
+  /** Regular or sponsored copies; each type has its own stock count. */
+  priceType: PriceType
   /** Local date, YYYY-MM-DD */
   date: string
   createdAt: number
@@ -51,12 +53,19 @@ export interface Database {
   sales: Sale[]
 }
 
-export interface StockLine {
-  item: Item
+/** Bought, sold and remaining pieces of one price type. */
+export interface TypeStock {
   bought: number
   sold: number
   /** bought − sold */
   stock: number
+}
+
+/** Stock of one item: totals plus the Regular and Sponsored counts they add up from. */
+export interface StockLine extends TypeStock {
+  item: Item
+  regular: TypeStock
+  sponsored: TypeStock
 }
 
 export interface SalesSummary {

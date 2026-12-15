@@ -629,6 +629,10 @@ tr.total-row td {
   font-size: 12px;
   color: var(--mute);
 }
+.stock-split {
+  font-size: 12px;
+  color: var(--ink);
+}
 .stock-tile .bar {
   margin-top: 6px;
 }
@@ -694,4 +698,19 @@ tr.total-row td {
   font-size: 13px;
   color: var(--mute);
   white-space: normal;
+}
+
+/* required fields */
+.req {
+  color: var(--danger);
+  font-weight: 700;
+  margin-left: 3px;
+}
+.req-note {
+  margin: -6px 0 2px;
+  font-size: 12px;
+  color: var(--mute);
+}
+.req-note .req {
+  margin: 0 2px 0 0;
 }

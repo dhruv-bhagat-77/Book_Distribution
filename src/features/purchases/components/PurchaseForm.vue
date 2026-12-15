@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { ref, computed, reactive, watch } from 'vue'
-import type { Purchase, PurchaseInput } from '@/core/types'
+import type { PriceType, Purchase, PurchaseInput } from '@/core/types'
+import { PRICE_TYPES } from '@/core/constants'
+import { purchaseType, stockLabel, stockOfType } from '@/core/utils/calc'
 import { formatNumber, todayISO } from '@/core/utils/format'
 import { useInventoryStore, useItemsStore, usePurchasesStore, useUiStore } from '@/stores'
+import SegmentedControl from '@/components/ui/SegmentedControl.vue'
 
 const props = defineProps<{ editing: Purchase | null }>()
 const emit = defineEmits<{ done: [] }>()
@@ -13,7 +16,7 @@ const purchasesStore = usePurchasesStore()
 const ui = useUiStore()
 const saving = ref(false)
 
-const blank = () => ({ itemId: '', qty: null as number | null, date: todayISO() })
+const blank = () => ({ itemId: '', qty: null as number | null, priceType: 'Regular' as PriceType, date: todayISO() })
 const form = reactive(blank())
 
 watch(
@@ -21,17 +24,27 @@ watch(
   (p) => {
     if (p) {
       const { itemId, qty, date } = p
-      Object.assign(form, { itemId, qty, date })
+      Object.assign(form, { itemId, qty, date, priceType: purchaseType(p) })
     } else Object.assign(form, blank())
   },
   { immediate: true },
 )
 
-// stock now, excluding this purchase when editing it
+// Sponsored copies only for items that have a sponsored price
+const canSponsor = computed(() => itemsStore.byId.get(form.itemId)?.sponsoredPrice != null)
+watch(
+  () => form.itemId,
+  () => {
+    if (form.itemId && !canSponsor.value) form.priceType = 'Regular'
+  },
+)
+
+// stock of the chosen type now, excluding this purchase when editing it
 const current = computed(() => {
   if (!form.itemId) return null
-  const stock = inventory.available(form.itemId)
-  return props.editing && props.editing.itemId === form.itemId ? stock - props.editing.qty : stock
+  const stock = inventory.available(form.itemId, form.priceType)
+  const e = props.editing
+  return e && e.itemId === form.itemId && purchaseType(e) === form.priceType ? stock - e.qty : stock
 })
 
 async function submit(): Promise<void> {
@@ -39,15 +52,17 @@ async function submit(): Promise<void> {
   const input: PurchaseInput = {
     itemId: form.itemId,
     qty: Number(form.qty),
+    priceType: form.priceType,
     date: form.date,
   }
   saving.value = true
   const result = await (props.editing ? purchasesStore.update(props.editing.id, input) : purchasesStore.create(input))
   saving.value = false
   if (!result.ok) return ui.notify(result.error, 'error')
-  const now = inventory.lineByItem.get(input.itemId)?.stock ?? 0
+  const now = stockOfType(inventory.lineByItem.get(input.itemId), input.priceType)
+  const type = input.priceType.toLowerCase()
   ui.notify(
-    `${props.editing ? 'Purchase updated' : `Added ${formatNumber(input.qty)} × ${itemsStore.nameOf(input.itemId)}`} · ${formatNumber(now)} in stock`,
+    `${props.editing ? 'Purchase updated' : `Added ${formatNumber(input.qty)} ${type} × ${itemsStore.nameOf(input.itemId)}`} · ${formatNumber(now)} ${type} in stock`,
   )
   Object.assign(form, blank())
   emit('done')
@@ -57,13 +72,14 @@ async function submit(): Promise<void> {
 <template>
   <form class="glass panel form" autocomplete="off" @submit.prevent="submit">
     <h2>{{ editing ? 'Edit purchase' : 'Buy stock' }}</h2>
+    <p class="req-note"><span class="req" aria-hidden="true">*</span> Required</p>
 
     <label class="field">
-      Item
+      <span>Item<span class="req" aria-hidden="true">*</span></span>
       <select v-model="form.itemId" required>
         <option value="">Choose item…</option>
         <option v-for="line in inventory.stockLines" :key="line.item.id" :value="line.item.id">
-          {{ line.item.name }} · {{ formatNumber(line.stock) }} in stock
+          {{ line.item.name }} · {{ stockLabel(line) }}
         </option>
       </select>
     </label>
@@ -71,14 +87,21 @@ async function submit(): Promise<void> {
       {{ itemsStore.items.length ? 'New item? Add it under Items →' : 'Add items first →' }}
     </RouterLink>
 
-    <label class="field">Quantity received<input v-model.number="form.qty" type="number" min="1" step="1" required /></label>
+    <div v-if="canSponsor" class="field">
+      Copies
+      <SegmentedControl v-model="form.priceType" :options="PRICE_TYPES" name="purchaseType" label="Regular or sponsored copies" />
+    </div>
+
+    <label class="field">
+      <span>Quantity received<span class="req" aria-hidden="true">*</span></span><input v-model.number="form.qty" type="number" min="1" step="1" required /></label>
 
     <div v-if="current !== null" class="stock-box">
-      <div><small>In stock now</small><b>{{ formatNumber(current) }}</b></div>
+      <div><small>{{ form.priceType }} in stock now</small><b>{{ formatNumber(current) }}</b></div>
       <div><small>After this purchase</small><b>{{ formatNumber(current + (Number(form.qty) || 0)) }}</b></div>
     </div>
 
-    <label class="field">Date<input v-model="form.date" type="date" required /></label>
+    <label class="field">
+      <span>Date<span class="req" aria-hidden="true">*</span></span><input v-model="form.date" type="date" required /></label>
 
     <div class="btns">
       <button type="submit" class="btn primary" :disabled="saving">{{ editing ? 'Save changes' : 'Add stock' }}</button>

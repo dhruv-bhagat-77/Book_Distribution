@@ -2,7 +2,7 @@
 import { ref, computed, nextTick, reactive, watch } from 'vue'
 import type { PaymentMode, PriceType, Sale, SaleInput } from '@/core/types'
 import { PAYMENT_MODES, PRICE_TYPES } from '@/core/constants'
-import { lineTotal, priceFor } from '@/core/utils/calc'
+import { lineTotal, priceFor, stockLabel, stockOfType } from '@/core/utils/calc'
 import { formatMoney, formatNumber, todayISO } from '@/core/utils/format'
 import { useInventoryStore, useItemsStore, useSalesStore, useUiStore } from '@/stores'
 import SegmentedControl from '@/components/ui/SegmentedControl.vue'
@@ -65,7 +65,10 @@ const priceLabel = (type: PriceType): string => {
 }
 
 const total = computed(() => lineTotal(Number(form.qty) || 0, Number(form.unitPrice) || 0))
-const available = computed(() => (form.itemId ? inventory.available(form.itemId, props.editing?.id) : null))
+// stock of the chosen type: sponsored sales use sponsored copies, regular sales regular copies
+const available = computed(() =>
+  form.itemId ? inventory.available(form.itemId, form.priceType, props.editing?.id) : null,
+)
 const overStock = computed(() => available.value !== null && Number(form.qty) > available.value)
 
 async function submit(): Promise<void> {
@@ -86,9 +89,9 @@ async function submit(): Promise<void> {
   saving.value = false
   if (!result.ok) return ui.notify(result.error, 'error')
   ui.lastPerson = input.person.trim()
-  const left = inventory.lineByItem.get(input.itemId)?.stock ?? 0
+  const left = stockOfType(inventory.lineByItem.get(input.itemId), input.priceType)
   ui.notify(
-    `${props.editing ? 'Sale updated' : `Sold · ${formatMoney(total.value)} · ${input.paymentMode}`} · ${formatNumber(left)} left in stock`,
+    `${props.editing ? 'Sale updated' : `Sold · ${formatMoney(total.value)} · ${input.paymentMode}`} · ${formatNumber(left)} ${input.priceType.toLowerCase()} left`,
   )
   Object.assign(form, blank(form.paymentMode)) // keep last payment mode for quick repeat sales
   emit('done')
@@ -98,13 +101,14 @@ async function submit(): Promise<void> {
 <template>
   <form class="glass panel form" autocomplete="off" @submit.prevent="submit">
     <h2>{{ editing ? 'Edit sale' : 'New sale' }}</h2>
+    <p class="req-note"><span class="req" aria-hidden="true">*</span> Required</p>
 
     <label class="field">
-      Book / item
+      <span>Book / item<span class="req" aria-hidden="true">*</span></span>
       <select v-model="form.itemId" required>
         <option value="">Choose item…</option>
         <option v-for="line in inventory.stockLines" :key="line.item.id" :value="line.item.id">
-          {{ line.item.name }} · {{ formatNumber(line.stock) }} in stock
+          {{ line.item.name }} · {{ stockLabel(line) }}
         </option>
       </select>
     </label>
@@ -125,17 +129,20 @@ async function submit(): Promise<void> {
     </div>
 
     <div class="row2">
-      <label class="field">Quantity<input v-model.number="form.qty" type="number" min="1" step="1" required /></label>
       <label class="field">
-        Price / piece<input v-model.number="form.unitPrice" type="number" min="0" step="0.01" required />
+        <span>Quantity<span class="req" aria-hidden="true">*</span></span><input v-model.number="form.qty" type="number" min="1" step="1" required /></label>
+      <label class="field">
+        <span>Price / piece<span class="req" aria-hidden="true">*</span></span><input v-model.number="form.unitPrice" type="number" min="0" step="0.01" required />
       </label>
     </div>
 
     <div v-if="available !== null" class="stock-box" :class="{ warn: overStock }">
-      <div><small>In stock now</small><b>{{ formatNumber(available) }}</b></div>
+      <div><small>{{ form.priceType }} in stock now</small><b>{{ formatNumber(available) }}</b></div>
       <div><small>Remaining after sale</small><b>{{ formatNumber(available - (Number(form.qty) || 0)) }}</b></div>
     </div>
-    <p v-if="overStock && available !== null" class="hint warn">Only {{ formatNumber(available) }} in stock for this item.</p>
+    <p v-if="overStock && available !== null" class="hint warn">
+      Only {{ formatNumber(available) }} {{ form.priceType.toLowerCase() }} copies in stock for this item.
+    </p>
 
     <div class="field">
       Payment
@@ -147,13 +154,14 @@ async function submit(): Promise<void> {
 
     <div class="row2">
       <label class="field">
-        Person (who sold)
+        <span>Person (who sold)<span class="req" aria-hidden="true">*</span></span>
         <input v-model="form.person" list="people-list" placeholder="Your name" required />
       </label>
       <label class="field">Customer / place<input v-model="form.customer" /></label>
     </div>
     <datalist id="people-list"><option v-for="p in people" :key="p" :value="p" /></datalist>
-    <label class="field">Date<input v-model="form.date" type="date" required /></label>
+    <label class="field">
+      <span>Date<span class="req" aria-hidden="true">*</span></span><input v-model="form.date" type="date" required /></label>
 
     <div class="total"><span>Total (qty × price)</span><b>{{ formatMoney(total) }}</b></div>
 

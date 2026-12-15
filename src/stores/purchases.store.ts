@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import type { Purchase, PurchaseInput, Result } from '@/core/types'
 import { api, errorMessage } from '@/core/services/api.client'
 import { fail, ok } from '@/core/utils/result'
+import { purchaseType } from '@/core/utils/calc'
 import { useItemsStore } from './items.store'
 import { useInventoryStore } from './inventory.store'
 
@@ -17,17 +18,24 @@ export const usePurchasesStore = defineStore('purchases', () => {
 
   /** Quick check before calling the server; the server checks again. */
   function validate(input: PurchaseInput): string | null {
-    if (!useItemsStore().byId.has(input.itemId)) return 'Choose an item'
+    const item = useItemsStore().byId.get(input.itemId)
+    if (!item) return 'Choose an item'
+    if (input.priceType === 'Sponsored' && item.sponsoredPrice == null)
+      return `${item.name} has no sponsored price. Add one under Items first.`
     if (!Number.isInteger(input.qty) || input.qty <= 0) return 'Quantity must be a whole number above 0'
     if (!input.date) return 'Date is required'
     return null
   }
 
-  /** Reducing or removing a purchase must not push stock below what was already sold. */
+  /** Reducing, moving or removing a purchase must not push its type's stock below what was already sold. */
   function checkStockAfterChange(current: Purchase, next: PurchaseInput | null): string | null {
-    const stock = useInventoryStore().available(current.itemId)
-    const after = stock - current.qty + (next && next.itemId === current.itemId ? next.qty : 0)
-    return after < 0 ? `Can't do that: ${-after} more pieces of this item were already sold.` : null
+    const type = purchaseType(current)
+    const stock = useInventoryStore().available(current.itemId, type)
+    const same = next && next.itemId === current.itemId && next.priceType === type
+    const after = stock - current.qty + (same ? next.qty : 0)
+    return after < 0
+      ? `Can't do that: ${-after} more ${type.toLowerCase()} pieces of this item were already sold.`
+      : null
   }
 
   async function create(input: PurchaseInput): Promise<Result<Purchase>> {

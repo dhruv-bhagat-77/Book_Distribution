@@ -40,8 +40,9 @@ export const useSalesStore = defineStore('sales', () => {
     if (!PRICE_TYPES.includes(input.priceType)) return 'Choose Regular or Sponsored'
     if (!PAYMENT_MODES.includes(input.paymentMode)) return 'Choose Cash or GPay'
     if (!input.date) return 'Date is required'
-    const available = useInventoryStore().available(input.itemId, exceptId)
-    if (input.qty > available) return `Only ${formatNumber(available)} in stock for this item`
+    const available = useInventoryStore().available(input.itemId, input.priceType, exceptId)
+    if (input.qty > available)
+      return `Only ${formatNumber(available)} ${input.priceType.toLowerCase()} copies in stock for this item`
     return null
   }
 

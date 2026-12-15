@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed } from 'vue'
-import type { StockLine } from '@/core/types'
+import type { PriceType, StockLine } from '@/core/types'
 import { availableQty, buildStockLines, summarizeSales } from '@/core/utils/calc'
 import { useItemsStore } from './items.store'
 import { usePurchasesStore } from './purchases.store'
@@ -26,8 +26,8 @@ export const useInventoryStore = defineStore('inventory', () => {
 
   const salesSummary = computed(() => summarizeSales(sales.sales))
 
-  const available = (itemId: string, exceptSaleId?: string): number =>
-    availableQty(itemId, purchases.purchases, sales.sales, exceptSaleId)
+  const available = (itemId: string, type: PriceType, exceptSaleId?: string): number =>
+    availableQty(itemId, type, purchases.purchases, sales.sales, exceptSaleId)
 
   return { stockLines, lineByItem, lowStock, totals, salesSummary, isLow, available }
 })
