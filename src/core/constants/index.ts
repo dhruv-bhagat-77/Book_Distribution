@@ -13,7 +13,10 @@ export const DEFAULT_LOW_STOCK = 5
 /** Keys for settings kept on this device. Shared data lives on the server. */
 export const STORAGE_KEYS = {
   prefs: 'bd.prefs.v1',
-  pin: 'bd.group-pin.v1',
+  /** Day pass from today's PIN; expires at the daily reset. */
+  pass: 'bd.day-pass.v1',
+  /** Old fixed group PIN, removed on start. */
+  legacyPin: 'bd.group-pin.v1',
 } as const
 
 /** How often the app reloads data to show other members' entries. */

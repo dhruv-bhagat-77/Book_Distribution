@@ -49,6 +49,12 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/features/reports/views/SalesReportView.vue'),
         meta: { title: 'Sales report' },
       },
+      {
+        path: 'daily-pin',
+        name: 'daily-pin',
+        component: () => import('@/features/session/DailyPinView.vue'),
+        meta: { title: 'Daily PIN' },
+      },
     ],
   },
   { path: '/:pathMatch(.*)*', redirect: '/' },

@@ -3,14 +3,16 @@ import { ref } from 'vue'
 import { APP_NAME } from '@/core/constants'
 import { useSessionStore } from '@/stores'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import DailyPinPanel from './DailyPinPanel.vue'
 
 const session = useSessionStore()
 const pin = ref('')
+const adminMode = ref(false)
 const busy = ref(false)
 const error = ref('')
 
 const MESSAGES = {
-  wrong: 'Wrong PIN. Ask your group leader for the current PIN.',
+  wrong: "Wrong PIN. The PIN changes every day: ask your group leader for today's PIN.",
   locked: 'Too many wrong tries. Wait 15 minutes and try again.',
   offline: "Can't reach the server. Check your internet connection.",
 } as const
@@ -47,11 +49,16 @@ async function submit(): Promise<void> {
         </div>
       </template>
 
+      <template v-else-if="adminMode">
+        <DailyPinPanel />
+        <button type="button" class="link-btn" @click="adminMode = false">← Back to PIN entry</button>
+      </template>
+
       <form v-else class="form" @submit.prevent="submit">
-        <p class="note">Enter the group PIN. You only need to do this once on this device.</p>
+        <p class="note">Enter today's PIN. It changes every day at 4:00 AM.</p>
         <p v-if="session.message" class="hint warn">{{ session.message }}</p>
         <label class="field">
-          Group PIN
+          Today's PIN
           <input
             v-model="pin"
             type="password"
@@ -65,6 +72,7 @@ async function submit(): Promise<void> {
         </label>
         <p v-if="error" class="hint warn" role="alert">{{ error }}</p>
         <button type="submit" class="btn primary" :disabled="busy">{{ busy ? 'Checking…' : 'Open' }}</button>
+        <button type="button" class="link-btn" @click="adminMode = true">Admin: show today's PIN</button>
       </form>
     </div>
   </main>

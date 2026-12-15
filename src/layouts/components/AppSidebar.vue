@@ -85,7 +85,7 @@ const syncLabel = computed(() => {
       <button
         type="button"
         class="nav-link"
-        title="Forget the group PIN on this device"
+        title="End access on this device now; today's PIN is needed to open it again"
         @click="session.lock()"
       >
         <AppIcon name="x" />

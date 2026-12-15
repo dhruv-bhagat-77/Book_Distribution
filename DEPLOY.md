@@ -45,7 +45,8 @@ health check `/health`, redeploy on every push).
    | Key | Value |
    | --- | --- |
    | `ConnectionStrings__Default` | your Supabase connection string (`dotnet user-secrets list` in the API project shows it; don't share that output) |
-   | `GroupPin__Pin` | the real group PIN, 6+ digits (not 1234) |
+   | `Access__Secret` | a long random value (32+ characters); today's PIN is calculated from it |
+   | `Access__AdminPassword` | the admin password for the Daily PIN screen, 8+ characters |
    | `Cors__AllowedOrigins__0` | your Vercel address if you know it, otherwise any placeholder (e.g. `https://example.com`) and fix it in step 3 |
 
 4. **Apply**. The first build takes ~5 minutes. Note the address, e.g. `https://book-distribution-api.onrender.com`,
@@ -116,7 +117,8 @@ On the API host, set:
 | `Cors__AllowedOrigins__0` | `https://book-distribution.vercel.app` (your Vercel address, no trailing slash) |
 | `Cors__AllowedOrigins__1` | optional: a custom domain, e.g. `https://books.example.org` |
 
-Restart the API. Open the Vercel address, enter the PIN, and check the sidebar shows **Synced**.
+Restart the API. Open the Vercel address, get today's PIN with **Admin: show today's PIN**, enter it, and check
+the sidebar shows **Synced**.
 
 If the app says "Can't reach the server", open the browser console: a CORS error means step 3 isn't set exactly
 (https, no trailing slash); a 404 means `VITE_API_BASE` is wrong.
@@ -139,7 +141,7 @@ until the connection is back. Nothing is saved while offline.
 
 - [ ] API `/health` returns ok
 - [ ] UptimeRobot pings `/health` every 5 minutes
-- [ ] `GroupPin__Pin` set to a real 6+ digit PIN (not 1234)
+- [ ] `Access__Secret` (32+ random characters) and `Access__AdminPassword` set; `GroupPin__Pin` removed
 - [ ] Vercel `VITE_API_BASE` = API address, redeployed after setting it
 - [ ] API `Cors__AllowedOrigins__0` = Vercel address, API restarted
 - [ ] Opened on a phone, PIN works, sidebar shows Synced, app installed

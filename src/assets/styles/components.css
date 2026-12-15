@@ -714,3 +714,43 @@ tr.total-row td {
 .req-note .req {
   margin: 0 2px 0 0;
 }
+
+/* daily PIN (admin) */
+.pin-day {
+  display: grid;
+  gap: 6px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--glass-strong);
+}
+.pin-day small {
+  color: var(--mute);
+  font-weight: 600;
+}
+.pin-day.next {
+  opacity: 0.85;
+}
+.pin-code {
+  font-family: var(--font-head);
+  font-size: 34px;
+  letter-spacing: 0.18em;
+  color: var(--accent);
+}
+.link-btn {
+  background: none;
+  border: 0;
+  padding: 4px 0;
+  color: var(--accent);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  justify-self: center;
+}
+.link-btn:hover {
+  text-decoration: underline;
+}
+.narrow-panel {
+  max-width: 520px;
+}

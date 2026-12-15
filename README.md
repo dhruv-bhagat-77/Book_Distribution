@@ -49,8 +49,8 @@ src/
 ├── composables/                 # useConfirm
 ├── core/                        # framework-free domain layer
 │   ├── constants/               # payment modes, storage keys, currency
-│   ├── services/api.client.ts   # calls to BookDistributionApi (sends the group PIN)
-│   ├── services/storage.service.ts  # settings kept on this device (PIN, last person, sidebar)
+│   ├── services/api.client.ts   # calls to BookDistributionApi (sends the day pass)
+│   ├── services/storage.service.ts  # settings kept on this device (day pass, last person, sidebar)
 │   ├── types/                   # Item, Purchase, Sale, StockLine, Result…
 │   └── utils/                   # calc, cash (+ tests), format, sort, result
 ├── features/                    # one folder per business area
@@ -58,7 +58,8 @@ src/
 │   ├── dashboard/views/
 │   ├── items/{views,components}/
 │   ├── purchases/{views,components}/
-│   ├── session/PinScreen.vue    # group PIN, loading and connection-error screen
+│   ├── session/PinScreen.vue    # today's PIN, loading and connection-error screen
+│   ├── session/DailyPinPanel.vue  # admin: today's and tomorrow's PIN
 │   ├── sales/{views,components}/
 │   └── reports/views/           # stock report, sales report
 ├── layouts/                     # AppLayout + AppSidebar + AppTopbar
@@ -80,8 +81,10 @@ src/
 All shared data (items, purchases, sales, cash counts) is stored by **BookDistributionApi**
 (`../BookDistributionApi`, ASP.NET Core + PostgreSQL), so every member sees the same stock and sales.
 
-- On first open, each device asks for the **group PIN** once and keeps it; "Lock this device" in the
-  sidebar forgets it.
+- The PIN **changes every day at 4:00 AM**. Each device asks for today's PIN and keeps only a day pass that
+  ends at the next 4:00 AM, then asks again. "Lock this device" ends the pass at once.
+- The admin sees today's and tomorrow's PIN under **Daily PIN** (or "Admin: show today's PIN" on the PIN screen),
+  with the admin password, and shares it with members.
 - The app loads everything from `/api/snapshot`, then reloads it every 15 seconds and whenever the app is
   opened again, so other members' sales appear without refreshing. The sidebar shows "Synced hh:mm" or
   "Offline".

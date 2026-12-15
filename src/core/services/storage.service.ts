@@ -43,6 +43,18 @@ export function savePrefs(prefs: Prefs): void {
   write(STORAGE_KEYS.prefs, prefs)
 }
 
-// ---------- group PIN (entered once per device) ----------
-export const loadPin = (): string => read<string>(STORAGE_KEYS.pin) ?? ''
-export const savePin = (pin: string | null): void => write(STORAGE_KEYS.pin, pin)
+// ---------- day pass (from today's PIN; the PIN itself is never stored) ----------
+export interface DayPass {
+  token: string
+  /** Unix ms; the daily reset (4:00 AM India time). */
+  expiresAt: number
+}
+
+/** The saved day pass, possibly expired (the session store checks that and explains it). */
+export function loadPass(): DayPass | null {
+  write(STORAGE_KEYS.legacyPin, null) // phones no longer keep the PIN
+  const pass = read<DayPass>(STORAGE_KEYS.pass)
+  return pass?.token && typeof pass.expiresAt === 'number' ? pass : null
+}
+
+export const savePass = (pass: DayPass | null): void => write(STORAGE_KEYS.pass, pass)

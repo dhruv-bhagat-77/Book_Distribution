@@ -1,8 +1,10 @@
 import type { Item, Purchase, Sale } from '@/core/types'
 
+import type { DayPass } from './storage.service'
+
 /**
  * HTTP client for the BookDistributionApi backend.
- * Every request carries the group PIN in the X-Group-Pin header.
+ * Every request carries the day pass (from today's PIN) as "Authorization: Bearer <pass>".
  */
 
 /** Leave empty when the API serves this app (same address); set VITE_API_BASE to call another host. */
@@ -20,11 +22,11 @@ export class ApiError extends Error {
 export const errorMessage = (e: unknown): string =>
   e instanceof Error ? e.message : 'Something went wrong. Please try again.'
 
-let getPin = (): string => ''
+let getToken = (): string => ''
 let onUnauthorized = (): void => {}
 
-export function configureApi(options: { getPin: () => string; onUnauthorized: () => void }): void {
-  getPin = options.getPin
+export function configureApi(options: { getToken: () => string; onUnauthorized: () => void }): void {
+  getToken = options.getToken
   onUnauthorized = options.onUnauthorized
 }
 
@@ -33,7 +35,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   try {
     res = await fetch(BASE + path, {
       method,
-      headers: { 'Content-Type': 'application/json', 'X-Group-Pin': getPin() },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
       body: body === undefined ? undefined : JSON.stringify(body),
     })
   } catch {
@@ -61,22 +63,36 @@ export const api = {
   delete: (path: string) => request<void>('DELETE', path),
 }
 
-export type PinCheck = 'ok' | 'wrong' | 'locked' | 'offline'
+/** Why a PIN or admin password was not accepted. */
+export type AuthFailure = 'wrong' | 'locked' | 'offline'
 
-/** Checks a PIN without storing it. */
-export async function verifyPin(pin: string): Promise<PinCheck> {
+async function postAuth<T>(path: string, body: unknown): Promise<T | AuthFailure> {
   try {
-    const res = await fetch(`${BASE}/auth/verify`, {
+    const res = await fetch(`${BASE}/auth/${path}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ pin }),
+      body: JSON.stringify(body),
     })
-    if (res.ok) return 'ok'
+    if (res.ok) return (await res.json()) as T
     return res.status === 429 ? 'locked' : 'wrong'
   } catch {
     return 'offline'
   }
 }
+
+/** Today's PIN → a day pass valid until the next daily reset. */
+export const login = (pin: string) => postAuth<DayPass>('login', { pin })
+
+export interface DayPin {
+  date: string
+  pin: string
+  validFrom: number
+  validUntil: number
+}
+
+/** Admin only: today's and tomorrow's PIN. */
+export const fetchDailyPins = (password: string) =>
+  postAuth<{ today: DayPin; tomorrow: DayPin }>('admin/pins', { password })
 
 // ---------- shapes the API returns ----------
 export interface DayDto {

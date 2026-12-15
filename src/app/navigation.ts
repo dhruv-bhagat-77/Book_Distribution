@@ -28,4 +28,5 @@ export const NAVIGATION: NavGroup[] = [
       { to: '/reports/sales', label: 'Sales report', icon: 'chart' },
     ],
   },
+  { title: 'Admin', items: [{ to: '/daily-pin', label: 'Daily PIN', icon: 'key' }] },
 ]
