@@ -2,10 +2,11 @@
 import { computed, reactive, ref, watch } from 'vue'
 import type { PriceType, StockReturn, StockReturnInput } from '@/core/types'
 import { PRICE_TYPES } from '@/core/constants'
-import { stockLabel, stockOfType } from '@/core/utils/calc'
+import { stockOfType } from '@/core/utils/calc'
 import { formatNumber, todayISO } from '@/core/utils/format'
 import { useInventoryStore, useItemsStore, useReturnsStore, useUiStore } from '@/stores'
 import SegmentedControl from '@/components/ui/SegmentedControl.vue'
+import ItemPicker from '@/features/items/components/ItemPicker.vue'
 
 const props = defineProps<{ editing: StockReturn | null }>()
 const emit = defineEmits<{ done: [] }>()
@@ -83,15 +84,10 @@ async function submit(): Promise<void> {
     <p class="req-note"><span class="req" aria-hidden="true">*</span> Required</p>
     <p class="note">Unsold books given back to the supplier or temple. Stock goes down by the quantity returned.</p>
 
-    <label class="field">
+    <div class="field">
       <span>Item<span class="req" aria-hidden="true">*</span></span>
-      <select v-model="form.itemId" required>
-        <option value="">Choose item…</option>
-        <option v-for="line in inventory.stockLines" :key="line.item.id" :value="line.item.id">
-          {{ line.item.name }} · {{ stockLabel(line) }}
-        </option>
-      </select>
-    </label>
+      <ItemPicker v-model="form.itemId" mode="return" />
+    </div>
 
     <div v-if="canSponsor" class="field">
       Copies

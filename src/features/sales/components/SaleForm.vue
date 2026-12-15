@@ -2,10 +2,11 @@
 import { ref, computed, nextTick, reactive, watch } from 'vue'
 import type { PaymentMode, PriceType, Sale, SaleInput } from '@/core/types'
 import { PAYMENT_MODES, PRICE_TYPES } from '@/core/constants'
-import { lineTotal, priceFor, stockLabel, stockOfType } from '@/core/utils/calc'
+import { lineTotal, priceFor, stockOfType } from '@/core/utils/calc'
 import { formatMoney, formatNumber, todayISO } from '@/core/utils/format'
 import { useInventoryStore, useItemsStore, usePaymentQrStore, useSalesStore, useUiStore } from '@/stores'
 import SegmentedControl from '@/components/ui/SegmentedControl.vue'
+import ItemPicker from '@/features/items/components/ItemPicker.vue'
 import PaymentQrDialog from '@/features/payments/components/PaymentQrDialog.vue'
 import { usePeople } from '@/composables/usePeople'
 
@@ -109,15 +110,10 @@ async function submit(): Promise<void> {
     <h2>{{ editing ? 'Edit sale' : 'New sale' }}</h2>
     <p class="req-note"><span class="req" aria-hidden="true">*</span> Required</p>
 
-    <label class="field">
+    <div class="field">
       <span>Book / item<span class="req" aria-hidden="true">*</span></span>
-      <select v-model="form.itemId" required>
-        <option value="">Choose item…</option>
-        <option v-for="line in inventory.stockLines" :key="line.item.id" :value="line.item.id">
-          {{ line.item.name }} · {{ stockLabel(line) }}
-        </option>
-      </select>
-    </label>
+      <ItemPicker v-model="form.itemId" mode="sell" />
+    </div>
     <RouterLink v-if="!itemsStore.items.length" to="/items">Add items first →</RouterLink>
 
     <div v-if="canSponsor" class="field">
