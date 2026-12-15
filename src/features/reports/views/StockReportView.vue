@@ -42,6 +42,7 @@ const sum = (f: (l: StockLine) => number) => inventory.stockLines.reduce((a, l) 
               <th>Item</th>
               <th class="num">Bought</th>
               <th class="num">Sold</th>
+              <th class="num">Returned</th>
               <th class="num">Regular left</th>
               <th class="num">Sponsored left</th>
               <th class="num">Remaining</th>
@@ -57,6 +58,7 @@ const sum = (f: (l: StockLine) => number) => inventory.stockLines.reduce((a, l) 
               </td>
               <td class="num">{{ formatNumber(l.bought) }}</td>
               <td class="num">{{ formatNumber(l.sold) }}</td>
+              <td class="num">{{ formatNumber(l.returned) }}</td>
               <td class="num">{{ formatNumber(l.regular.stock) }}</td>
               <td class="num">{{ hasSponsored(l) ? formatNumber(l.sponsored.stock) : '–' }}</td>
               <td class="num" :class="{ neg: inventory.isLow(l) }">
@@ -74,6 +76,7 @@ const sum = (f: (l: StockLine) => number) => inventory.stockLines.reduce((a, l) 
               <td>Total</td>
               <td class="num">{{ formatNumber(sum((l) => l.bought)) }}</td>
               <td class="num">{{ formatNumber(sum((l) => l.sold)) }}</td>
+              <td class="num">{{ formatNumber(sum((l) => l.returned)) }}</td>
               <td class="num">{{ formatNumber(sum((l) => l.regular.stock)) }}</td>
               <td class="num">{{ formatNumber(sum((l) => l.sponsored.stock)) }}</td>
               <td class="num">{{ formatNumber(sum((l) => l.stock)) }}</td>
@@ -83,7 +86,7 @@ const sum = (f: (l: StockLine) => number) => inventory.stockLines.reduce((a, l) 
         </table>
       </div>
       <p class="note">
-        Remaining = bought − sold, counted separately for regular and sponsored copies. Sponsored sales use sponsored
+        Remaining = bought − sold − returned, counted separately for regular and sponsored copies. Sponsored sales use sponsored
         copies only. It updates automatically on every buy and sell.
       </p>
     </section>

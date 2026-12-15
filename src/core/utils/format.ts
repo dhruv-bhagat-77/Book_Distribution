@@ -20,3 +20,12 @@ export function todayISO(d = new Date()): string {
   const pad = (n: number) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
+
+const compactMoneyFmt = new Intl.NumberFormat('en-IN', {
+  style: 'currency',
+  currency: 'INR',
+  notation: 'compact',
+  maximumFractionDigits: 1,
+})
+/** Short money for chart axes, e.g. ₹1.5K. */
+export const formatMoneyShort = (n: number): string => compactMoneyFmt.format(Number.isFinite(n) ? n : 0)

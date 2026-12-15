@@ -26,6 +26,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: 'Buy stock' },
       },
       {
+        path: 'returns',
+        name: 'returns',
+        component: () => import('@/features/returns/views/ReturnsView.vue'),
+        meta: { title: 'Return stock' },
+      },
+      {
         path: 'items',
         name: 'items',
         component: () => import('@/features/items/views/ItemsView.vue'),

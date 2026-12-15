@@ -8,6 +8,8 @@ import KpiCard from '@/components/ui/KpiCard.vue'
 import PaymentSplitBar from '@/components/ui/PaymentSplitBar.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import SalesTable from '@/features/sales/components/SalesTable.vue'
+import SalesByDayChart from '../components/SalesByDayChart.vue'
+import BooksSoldChart from '../components/BooksSoldChart.vue'
 
 const inventory = useInventoryStore()
 const salesStore = useSalesStore()
@@ -36,6 +38,17 @@ const barWidth = (stock: number): string => `${(Math.max(0, stock) / maxStock.va
       />
     </div>
 
+    <div class="two-col">
+      <section class="glass panel">
+        <h3 class="panel-title">Sales by day</h3>
+        <SalesByDayChart :sales="salesStore.sales" />
+      </section>
+      <section class="glass panel">
+        <h3 class="panel-title">Books sold</h3>
+        <BooksSoldChart :lines="inventory.stockLines" />
+      </section>
+    </div>
+
     <section class="glass panel">
       <div class="toolbar">
         <h2>Stock by book</h2>
@@ -53,7 +66,9 @@ const barWidth = (stock: number): string => `${(Math.max(0, stock) / maxStock.va
           <b>{{ formatNumber(l.stock) }}</b>
           <span class="stock-sub">
             {{ l.stock <= 0 ? 'Out of stock' : inventory.isLow(l) ? 'Low stock' : 'in stock' }}
-            · {{ formatNumber(l.sold) }} sold
+            · {{ formatNumber(l.sold) }} sold<template v-if="l.returned">
+              · {{ formatNumber(l.returned) }} returned</template
+            >
           </span>
           <span v-if="hasSponsored(l)" class="stock-split">
             {{ formatNumber(l.regular.stock) }} regular · {{ formatNumber(l.sponsored.stock) }} sponsored

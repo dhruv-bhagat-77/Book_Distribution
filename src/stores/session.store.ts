@@ -5,6 +5,7 @@ import { api, configureApi, errorMessage, login, type AuthFailure, type Snapshot
 import { loadPass, savePass, type DayPass } from '@/core/services/storage.service'
 import { useCashStore } from './cash.store'
 import { usePaymentQrStore } from './paymentQr.store'
+import { useReturnsStore } from './returns.store'
 import { useItemsStore } from './items.store'
 import { usePurchasesStore } from './purchases.store'
 import { useSalesStore } from './sales.store'
@@ -49,6 +50,7 @@ export const useSessionStore = defineStore('session', () => {
       useItemsStore().setAll(snap.items)
       usePurchasesStore().setAll(snap.purchases)
       useSalesStore().setAll(snap.sales)
+      useReturnsStore().setAll(snap.returns ?? [])
       useCashStore().setAllDays(snap.days)
       usePaymentQrStore().setInfo(snap.paymentQr ?? null)
       online.value = true

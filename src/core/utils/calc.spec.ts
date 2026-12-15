@@ -9,7 +9,7 @@ import {
   stockLabel,
   summarizeSales,
 } from './calc'
-import type { Item, Purchase, Sale } from '@/core/types'
+import type { Item, Purchase, Sale, StockReturn } from '@/core/types'
 
 const gita: Item = { id: 'a', name: 'Gita', price: 250, sponsoredPrice: 100, createdAt: 0 }
 const set: Item = { id: 'b', name: 'SB set', price: 8500, sponsoredPrice: null, createdAt: 0 }
@@ -21,6 +21,10 @@ const purchases: Purchase[] = [
 const sales: Sale[] = [
   { id: 's1', itemId: 'a', qty: 3, priceType: 'Regular', unitPrice: 250, customer: '', person: 'Ram', paymentMode: 'Cash', paymentRef: '', date: '2026-12-03', createdAt: 3 },
   { id: 's2', itemId: 'a', qty: 2, priceType: 'Sponsored', unitPrice: 100, customer: '', person: 'Shyam', paymentMode: 'GPay', paymentRef: '', date: '2026-12-03', createdAt: 4 },
+]
+
+const returns: StockReturn[] = [
+  { id: 'r1', itemId: 'a', qty: 5, priceType: 'Regular', note: 'Temple store', date: '2026-12-04', createdAt: 5 },
 ]
 
 describe('calc', () => {
@@ -40,8 +44,8 @@ describe('calc', () => {
       bought: 24,
       sold: 5,
       stock: 19,
-      regular: { bought: 20, sold: 3, stock: 17 },
-      sponsored: { bought: 4, sold: 2, stock: 2 },
+      regular: { bought: 20, sold: 3, returned: 0, stock: 17 },
+      sponsored: { bought: 4, sold: 2, returned: 0, stock: 2 },
     })
   })
 
@@ -50,6 +54,13 @@ describe('calc', () => {
     expect(availableQty('a', 'Sponsored', purchases, sales)).toBe(2)
     expect(availableQty('a', 'Regular', purchases, sales, 's1')).toBe(20)
     expect(availableQty('a', 'Sponsored', purchases, sales, 's2')).toBe(4)
+  })
+
+  it('subtracts copies returned to the supplier from their type', () => {
+    const [line] = buildStockLines([gita], purchases, sales, returns)
+    expect(line).toMatchObject({ returned: 5, stock: 14, regular: { returned: 5, stock: 12 }, sponsored: { stock: 2 } })
+    expect(availableQty('a', 'Regular', purchases, sales, undefined, returns)).toBe(12)
+    expect(availableQty('a', 'Regular', purchases, sales, undefined, returns, 'r1')).toBe(17)
   })
 
   it('labels stock with the split only for sponsorable items', () => {

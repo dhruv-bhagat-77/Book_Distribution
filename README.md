@@ -58,6 +58,7 @@ src/
 │   ├── dashboard/views/
 │   ├── items/{views,components}/
 │   ├── purchases/{views,components}/
+│   ├── returns/{views,components}/  # Return stock: books given back to the supplier or temple
 │   ├── session/PinScreen.vue    # today's PIN, loading and connection-error screen
 │   ├── admin/                   # Admin area: daily PIN and payment QR (admin password)
 │   ├── sales/{views,components}/

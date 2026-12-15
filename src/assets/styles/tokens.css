@@ -19,6 +19,11 @@
   --accent-2: #ff7a2f;
   --on-accent: #2a1300;
   --cash: #7ee2a8;
+  /* chart fills: deeper steps of the same hues, validated for the dark panels (lightness band + colour-blind checks) */
+  --chart-cash: #33a86d;
+  --chart-gpay: #2b93d6;
+  --chart-regular: #e57a1e;
+  --chart-sponsored: #a878e6;
   --gpay: #4fc3f7;
   --danger: #ff6b6b;
 

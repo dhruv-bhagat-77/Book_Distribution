@@ -34,7 +34,7 @@ export const usePurchasesStore = defineStore('purchases', () => {
     const same = next && next.itemId === current.itemId && next.priceType === type
     const after = stock - current.qty + (same ? next.qty : 0)
     return after < 0
-      ? `Can't do that: ${-after} more ${type.toLowerCase()} pieces of this item were already sold.`
+      ? `Can't do that: ${-after} more ${type.toLowerCase()} pieces of this item were already sold or returned.`
       : null
   }
 

@@ -1,4 +1,4 @@
-import type { Item, Purchase, Sale } from '@/core/types'
+import type { Item, Purchase, Sale, StockReturn } from '@/core/types'
 
 import type { DayPass } from './storage.service'
 
@@ -170,6 +170,8 @@ export interface Snapshot {
   items: Item[]
   purchases: Purchase[]
   sales: Sale[]
+  /** Missing only while an older API version is still deployed. */
+  returns?: StockReturn[]
   days: DayDto[]
   paymentQr?: PaymentQrInfo | null
 }

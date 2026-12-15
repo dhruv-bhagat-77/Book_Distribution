@@ -45,6 +45,20 @@ export interface Sale {
 
 export type ItemInput = Pick<Item, 'name' | 'price' | 'sponsoredPrice'>
 export type PurchaseInput = Omit<Purchase, 'id' | 'createdAt'>
+
+/** Unsold copies given back to the supplier or temple; reduces stock of its type. */
+export interface StockReturn {
+  id: string
+  itemId: string
+  qty: number
+  priceType: PriceType
+  /** Optional: returned to whom, or why. */
+  note: string
+  /** Local date, YYYY-MM-DD */
+  date: string
+  createdAt: number
+}
+export type StockReturnInput = Omit<StockReturn, 'id' | 'createdAt'>
 export type SaleInput = Omit<Sale, 'id' | 'createdAt'>
 
 export interface Database {
@@ -57,7 +71,9 @@ export interface Database {
 export interface TypeStock {
   bought: number
   sold: number
-  /** bought − sold */
+  /** given back to the supplier or temple */
+  returned: number
+  /** bought − sold − returned */
   stock: number
 }
 

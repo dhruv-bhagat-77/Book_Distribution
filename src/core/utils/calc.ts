@@ -1,4 +1,4 @@
-import type { Item, PriceType, Purchase, Sale, SalesSummary, StockLine } from '@/core/types'
+import type { Item, PriceType, Purchase, Sale, SalesSummary, StockLine, StockReturn } from '@/core/types'
 
 const round2 = (n: number) => Math.round(n * 100) / 100
 
@@ -12,10 +12,14 @@ export const priceFor = (item: Item, type: PriceType): number =>
 /** Type of a purchase; entries saved before purchases had a type count as Regular. */
 export const purchaseType = (p: Purchase): PriceType => p.priceType ?? 'Regular'
 
-export function buildStockLines(items: Item[], purchases: Purchase[], sales: Sale[]): StockLine[] {
-  const acc = new Map(
-    items.map((item) => [item.id, { Regular: { bought: 0, sold: 0 }, Sponsored: { bought: 0, sold: 0 }, item }]),
-  )
+export function buildStockLines(
+  items: Item[],
+  purchases: Purchase[],
+  sales: Sale[],
+  returns: StockReturn[] = [],
+): StockLine[] {
+  const empty = () => ({ bought: 0, sold: 0, returned: 0 })
+  const acc = new Map(items.map((item) => [item.id, { Regular: empty(), Sponsored: empty(), item }]))
   for (const p of purchases) {
     const a = acc.get(p.itemId)
     if (a) a[purchaseType(p)].bought += p.qty
@@ -24,7 +28,14 @@ export function buildStockLines(items: Item[], purchases: Purchase[], sales: Sal
     const a = acc.get(s.itemId)
     if (a) a[s.priceType].sold += s.qty
   }
-  const withStock = (t: { bought: number; sold: number }) => ({ ...t, stock: t.bought - t.sold })
+  for (const r of returns) {
+    const a = acc.get(r.itemId)
+    if (a) a[r.priceType].returned += r.qty
+  }
+  const withStock = (t: { bought: number; sold: number; returned: number }) => ({
+    ...t,
+    stock: t.bought - t.sold - t.returned,
+  })
   return [...acc.values()]
     .map(({ item, Regular, Sponsored }) => {
       const regular = withStock(Regular)
@@ -35,6 +46,7 @@ export function buildStockLines(items: Item[], purchases: Purchase[], sales: Sal
         sponsored,
         bought: regular.bought + sponsored.bought,
         sold: regular.sold + sponsored.sold,
+        returned: regular.returned + sponsored.returned,
         stock: regular.stock + sponsored.stock,
       }
     })
@@ -51,17 +63,20 @@ export const stockLabel = (line: StockLine): string =>
 export const stockOfType = (line: StockLine | undefined, type: PriceType): number =>
   line ? (type === 'Sponsored' ? line.sponsored.stock : line.regular.stock) : 0
 
-/** Pieces of one type available for an item, optionally ignoring one sale (when editing it). */
+/** Pieces of one type available for an item, optionally ignoring the sale or return being edited. */
 export function availableQty(
   itemId: string,
   type: PriceType,
   purchases: Purchase[],
   sales: Sale[],
   exceptSaleId?: string,
+  returns: StockReturn[] = [],
+  exceptReturnId?: string,
 ): number {
   let qty = 0
   for (const p of purchases) if (p.itemId === itemId && purchaseType(p) === type) qty += p.qty
   for (const s of sales) if (s.itemId === itemId && s.priceType === type && s.id !== exceptSaleId) qty -= s.qty
+  for (const r of returns) if (r.itemId === itemId && r.priceType === type && r.id !== exceptReturnId) qty -= r.qty
   return qty
 }
 

@@ -17,6 +17,7 @@ export const NAVIGATION: NavGroup[] = [
     items: [
       { to: '/sales', label: 'Sell', icon: 'sell' },
       { to: '/purchases', label: 'Buy stock', icon: 'buy' },
+      { to: '/returns', label: 'Return stock', icon: 'undo' },
       { to: '/cash-counter', label: 'Cash counter', icon: 'calculator' },
     ],
   },
