@@ -4,7 +4,7 @@ import type { Result } from '@/core/types'
 import { api, errorMessage, type PaymentQrInfo } from '@/core/services/api.client'
 import { fail, ok } from '@/core/utils/result'
 
-/** The payment QR shown on the Sell screen for GPay sales. Changing it needs the admin password. */
+/** The payment QR shown on the Sell screen for GPay sales. Changing it (Admin area) needs the admin password. */
 export const usePaymentQrStore = defineStore('paymentQr', () => {
   const info = ref<PaymentQrInfo | null>(null)
   const imageUrl = ref<string | null>(null)
@@ -43,7 +43,7 @@ export const usePaymentQrStore = defineStore('paymentQr', () => {
     body.append('file', file)
     body.append('label', label.trim())
     try {
-      const saved = await api.adminPut<PaymentQrInfo>('/payment-qr', password, body)
+      const saved = await api.adminPut<PaymentQrInfo>('/auth/admin/payment-qr', password, body)
       setInfo(saved)
       return ok(saved)
     } catch (e) {
@@ -53,7 +53,7 @@ export const usePaymentQrStore = defineStore('paymentQr', () => {
 
   async function remove(password: string): Promise<Result<true>> {
     try {
-      await api.adminDelete('/payment-qr', password)
+      await api.adminDelete('/auth/admin/payment-qr', password)
       setInfo(null)
       return ok(true)
     } catch (e) {

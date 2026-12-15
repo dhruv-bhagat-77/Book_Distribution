@@ -59,7 +59,7 @@ src/
 │   ├── items/{views,components}/
 │   ├── purchases/{views,components}/
 │   ├── session/PinScreen.vue    # today's PIN, loading and connection-error screen
-│   ├── session/DailyPinPanel.vue  # admin: today's and tomorrow's PIN
+│   ├── admin/                   # Admin area: daily PIN and payment QR (admin password)
 │   ├── sales/{views,components}/
 │   └── reports/views/           # stock report, sales report
 ├── layouts/                     # AppLayout + AppSidebar + AppTopbar
@@ -83,10 +83,10 @@ All shared data (items, purchases, sales, cash counts) is stored by **BookDistri
 
 - The PIN **changes every day at 4:00 AM**. Each device asks for today's PIN and keeps only a day pass that
   ends at the next 4:00 AM, then asks again. "Lock this device" ends the pass at once.
-- **Payment QR**: the admin uploads the UPI/GPay QR under **Admin → Payment QR** (admin password). On **Sell**,
+- **Payment QR**: the admin uploads the UPI/GPay QR in the **Admin** area (admin password). On **Sell**,
   choosing GPay shows **Show payment QR**, which opens the QR full-screen with the amount for the customer to scan.
-- The admin sees today's and tomorrow's PIN under **Daily PIN** (or "Admin: show today's PIN" on the PIN screen),
-  with the admin password, and shares it with members.
+- The **Admin** area (sidebar → Admin, or "Admin: daily PIN and payment QR" on the PIN screen) opens with the
+  admin password and shows today's and tomorrow's PIN to share, plus the payment QR to upload, replace or delete.
 - The app loads everything from `/api/snapshot`, then reloads it every 15 seconds and whenever the app is
   opened again, so other members' sales appear without refreshing. The sidebar shows "Synced hh:mm" or
   "Offline".

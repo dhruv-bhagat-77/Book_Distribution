@@ -3,7 +3,7 @@ import { ref } from 'vue'
 import { APP_NAME } from '@/core/constants'
 import { useSessionStore } from '@/stores'
 import AppIcon from '@/components/ui/AppIcon.vue'
-import DailyPinPanel from './DailyPinPanel.vue'
+import AdminPanel from '@/features/admin/AdminPanel.vue'
 
 const session = useSessionStore()
 const pin = ref('')
@@ -50,7 +50,7 @@ async function submit(): Promise<void> {
       </template>
 
       <template v-else-if="adminMode">
-        <DailyPinPanel />
+        <AdminPanel />
         <button type="button" class="link-btn" @click="adminMode = false">← Back to PIN entry</button>
       </template>
 
@@ -72,7 +72,7 @@ async function submit(): Promise<void> {
         </label>
         <p v-if="error" class="hint warn" role="alert">{{ error }}</p>
         <button type="submit" class="btn primary" :disabled="busy">{{ busy ? 'Checking…' : 'Open' }}</button>
-        <button type="button" class="link-btn" @click="adminMode = true">Admin: show today's PIN</button>
+        <button type="button" class="link-btn" @click="adminMode = true">Admin: daily PIN and payment QR</button>
       </form>
     </div>
   </main>

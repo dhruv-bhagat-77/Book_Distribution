@@ -1,30 +1,12 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref } from 'vue'
-import { fetchDailyPins, type DayPin } from '@/core/services/api.client'
+import { ref } from 'vue'
+import type { DayPin } from '@/core/services/api.client'
 
-/** Admin only: shows today's and tomorrow's PIN (after the admin password) to share with members. */
-const password = ref('')
-const busy = ref(false)
-const error = ref('')
-const pins = ref<{ today: DayPin; tomorrow: DayPin } | null>(null)
+/** Today's and tomorrow's PIN with Share / Copy, for the admin to send to members. */
+defineProps<{ today: DayPin; tomorrow: DayPin }>()
+
 const copied = ref('')
-
-const MESSAGES = {
-  wrong: 'Wrong admin password.',
-  locked: 'Too many wrong tries. Wait 15 minutes and try again.',
-  offline: "Can't reach the server. Check your internet connection.",
-} as const
-
-async function show(): Promise<void> {
-  if (!password.value || busy.value) return
-  busy.value = true
-  error.value = ''
-  const result = await fetchDailyPins(password.value)
-  busy.value = false
-  password.value = '' // never kept
-  if (typeof result === 'string') error.value = MESSAGES[result]
-  else pins.value = result
-}
+const error = ref('')
 
 const IST = 'Asia/Kolkata'
 const when = (ms: number): string =>
@@ -53,28 +35,11 @@ async function share(p: DayPin): Promise<void> {
     // share sheet closed
   }
 }
-
-function hide(): void {
-  pins.value = null
-  password.value = ''
-}
-
-onBeforeUnmount(hide)
 </script>
 
 <template>
-  <form v-if="!pins" class="form" autocomplete="off" @submit.prevent="show">
-    <p class="note">Enter the admin password to see today's and tomorrow's PIN.</p>
-    <label class="field">
-      <span>Admin password<span class="req" aria-hidden="true">*</span></span>
-      <input v-model="password" type="password" autocomplete="off" required />
-    </label>
-    <p v-if="error" class="hint warn" role="alert">{{ error }}</p>
-    <button type="submit" class="btn primary" :disabled="busy">{{ busy ? 'Checking…' : 'Show PINs' }}</button>
-  </form>
-
-  <div v-else class="stack">
-    <div v-for="(p, i) in [pins.today, pins.tomorrow]" :key="p.date" class="pin-day" :class="{ next: i === 1 }">
+  <div class="stack">
+    <div v-for="(p, i) in [today, tomorrow]" :key="p.date" class="pin-day" :class="{ next: i === 1 }">
       <small>{{ i === 0 ? 'Today' : 'Tomorrow' }} · {{ dayLabel(p) }}</small>
       <b class="pin-code">{{ p.pin }}</b>
       <span class="note">Valid {{ when(p.validFrom) }} to {{ when(p.validUntil) }}</span>
@@ -84,6 +49,5 @@ onBeforeUnmount(hide)
       </div>
     </div>
     <p v-if="error" class="hint warn" role="alert">{{ error }}</p>
-    <button type="button" class="btn ghost" @click="hide">Hide PINs</button>
   </div>
 </template>

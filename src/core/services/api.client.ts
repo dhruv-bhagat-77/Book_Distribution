@@ -56,13 +56,13 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   return (res.status === 204 ? undefined : await res.json()) as T
 }
 
-/** Admin-only change (multipart upload or delete): needs the day pass and the admin password. */
+/** Admin-only change (multipart upload or delete): needs the admin password. */
 async function adminRequest<T>(method: 'PUT' | 'DELETE', path: string, password: string, body?: FormData): Promise<T> {
   let res: Response
   try {
     res = await fetch(BASE + path, {
       method,
-      headers: { Authorization: `Bearer ${getToken()}`, 'X-Admin-Password': password },
+      headers: { 'X-Admin-Password': password },
       body,
     })
   } catch {
@@ -94,6 +94,23 @@ async function getImageUrl(path: string): Promise<string> {
   return URL.createObjectURL(await res.blob())
 }
 
+/** Admin: the current payment QR (null if none), without needing a day pass. */
+async function adminQrImage(password: string): Promise<{ url: string; label: string; updatedAt: number } | null> {
+  let res: Response
+  try {
+    res = await fetch(`${BASE}/auth/admin/payment-qr`, { headers: { 'X-Admin-Password': password } })
+  } catch {
+    throw new ApiError("Can't reach the server. Check your internet connection.", 0)
+  }
+  if (res.status === 404) return null
+  if (!res.ok) throw new ApiError(`Couldn't load the QR (${res.status})`, res.status)
+  return {
+    url: URL.createObjectURL(await res.blob()),
+    label: decodeURIComponent(res.headers.get('X-Qr-Label') ?? ''),
+    updatedAt: Number(res.headers.get('X-Qr-Updated-At') ?? 0),
+  }
+}
+
 export const api = {
   get: <T>(path: string) => request<T>('GET', path),
   post: <T>(path: string, body: unknown) => request<T>('POST', path, body),
@@ -102,6 +119,7 @@ export const api = {
   imageUrl: getImageUrl,
   adminPut: <T>(path: string, password: string, body: FormData) => adminRequest<T>('PUT', path, password, body),
   adminDelete: (path: string, password: string) => adminRequest<void>('DELETE', path, password),
+  adminQrImage,
 }
 
 /** Why a PIN or admin password was not accepted. */

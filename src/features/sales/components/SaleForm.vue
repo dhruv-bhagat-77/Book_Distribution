@@ -158,7 +158,7 @@ async function submit(): Promise<void> {
       <button v-if="paymentQr.info" type="button" class="btn ghost qr-show" @click="qrOpen = true">
         Show payment QR{{ total > 0 ? ` · ${formatMoney(total)}` : '' }}
       </button>
-      <p v-else class="note">No payment QR yet. An admin can add one under Admin → Payment QR.</p>
+      <p v-else class="note">No payment QR yet. An admin can add one in the Admin area.</p>
       <label class="field">
         GPay / UPI reference (optional)<input v-model="form.paymentRef" placeholder="Transaction ID" />
       </label>
