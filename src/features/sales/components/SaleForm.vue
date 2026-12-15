@@ -65,7 +65,7 @@ watch([() => form.itemId, () => form.priceType], () => {
 
 const priceLabel = (type: PriceType): string => {
   const item = selectedItem.value
-  return item ? `${type} ${formatMoney(priceFor(item, type)).replace('.00', '')}` : type
+  return item ? `${type} ${formatMoney(priceFor(item, type))}` : type
 }
 
 const total = computed(() => lineTotal(Number(form.qty) || 0, Number(form.unitPrice) || 0))
@@ -134,7 +134,7 @@ async function submit(): Promise<void> {
       <label class="field">
         <span>Quantity<span class="req" aria-hidden="true">*</span></span><input v-model.number="form.qty" type="number" min="1" step="1" required /></label>
       <label class="field">
-        <span>Price / piece<span class="req" aria-hidden="true">*</span></span><input v-model.number="form.unitPrice" type="number" min="0" step="0.01" required />
+        <span>Price / piece<span class="req" aria-hidden="true">*</span></span><input v-model.number="form.unitPrice" type="number" min="0" step="1" inputmode="numeric" required />
       </label>
     </div>
 

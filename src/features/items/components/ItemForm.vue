@@ -47,10 +47,10 @@ async function submit(): Promise<void> {
       <span>Book / item name<span class="req" aria-hidden="true">*</span></span><input v-model="form.name" placeholder="e.g. Bhagavad Gita (Marathi)" required /></label>
     <div class="row2">
       <label class="field">
-        <span>Price<span class="req" aria-hidden="true">*</span></span><input v-model.number="form.price" type="number" min="0" step="0.01" required /></label>
+        <span>Price<span class="req" aria-hidden="true">*</span></span><input v-model.number="form.price" type="number" min="0" step="1" inputmode="numeric" required /></label>
       <label class="field">
         Sponsored price (optional)
-        <input v-model.number="form.sponsoredPrice" type="number" min="0" step="0.01" placeholder="Not sponsored" />
+        <input v-model.number="form.sponsoredPrice" type="number" min="0" step="1" inputmode="numeric" placeholder="Not sponsored" />
       </label>
     </div>
     <div class="btns">

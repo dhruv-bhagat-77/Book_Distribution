@@ -67,7 +67,7 @@ export const useCashStore = defineStore('cash', () => {
     const next = { ...gpayByDate.value }
     const n = Number(amount)
     if (amount === '' || !Number.isFinite(n) || n < 0) delete next[date]
-    else next[date] = Math.round(n * 100) / 100
+    else next[date] = Math.round(n) // whole rupees
     gpayByDate.value = next
     scheduleSave(date)
   }

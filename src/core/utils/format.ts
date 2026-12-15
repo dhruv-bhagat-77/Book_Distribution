@@ -3,8 +3,9 @@ import { CURRENCY } from '@/core/constants'
 const moneyFmt = new Intl.NumberFormat(CURRENCY.locale, {
   style: 'currency',
   currency: CURRENCY.code,
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
+  // prices are always whole rupees
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 0,
 })
 const numberFmt = new Intl.NumberFormat(CURRENCY.locale)
 

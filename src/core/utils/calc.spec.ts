@@ -29,7 +29,7 @@ const returns: StockReturn[] = [
 
 describe('calc', () => {
   it('computes line totals as qty × price', () => {
-    expect(lineTotal(3, 33.33)).toBe(99.99)
+    expect(lineTotal(3, 250)).toBe(750)
   })
 
   it('picks the regular or sponsored price', () => {

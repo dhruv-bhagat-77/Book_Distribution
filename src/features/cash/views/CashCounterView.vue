@@ -97,8 +97,8 @@ function clear(): void {
           <input
             type="number"
             min="0"
-            step="0.01"
-            inputmode="decimal"
+            step="1"
+            inputmode="numeric"
             placeholder="₹0"
             :value="gpayEntered ?? ''"
             @input="onGpayInput"

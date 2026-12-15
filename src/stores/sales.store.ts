@@ -35,7 +35,8 @@ export const useSalesStore = defineStore('sales', () => {
   function validate(input: SaleInput, exceptId?: string): string | null {
     if (!useItemsStore().byId.has(input.itemId)) return 'Choose an item'
     if (!Number.isInteger(input.qty) || input.qty <= 0) return 'Quantity must be a whole number above 0'
-    if (!(input.unitPrice >= 0)) return 'Price must be zero or more'
+    if (!Number.isInteger(input.unitPrice) || input.unitPrice < 0)
+      return 'Price must be a whole number of rupees (no paise)'
     if (!input.person.trim()) return 'Enter the person who made this sale'
     if (!PRICE_TYPES.includes(input.priceType)) return 'Choose Regular or Sponsored'
     if (!PAYMENT_MODES.includes(input.paymentMode)) return 'Choose Cash or GPay'

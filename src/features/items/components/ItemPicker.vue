@@ -40,9 +40,9 @@ const canSponsor = (l: StockLine): boolean => l.item.sponsoredPrice != null || l
 const isOut = (l: StockLine): boolean => props.mode !== 'buy' && l.stock <= 0
 
 function price(l: StockLine): string {
-  const regular = formatMoney(l.item.price).replace('.00', '')
+  const regular = formatMoney(l.item.price)
   if (l.item.sponsoredPrice == null) return regular
-  return `${regular} · sponsored ${formatMoney(l.item.sponsoredPrice).replace('.00', '')}`
+  return `${regular} · sponsored ${formatMoney(l.item.sponsoredPrice)}`
 }
 
 function chips(l: StockLine): Array<{ text: string; tone: string }> {

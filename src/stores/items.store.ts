@@ -22,8 +22,9 @@ export const useItemsStore = defineStore('items', () => {
   function validate(input: ItemInput, id?: string): string | null {
     const name = input.name.trim()
     if (!name) return 'Item name is required'
-    if (!(input.price >= 0)) return 'Price must be zero or more'
-    if (input.sponsoredPrice !== null && !(input.sponsoredPrice >= 0)) return 'Sponsored price must be zero or more'
+    if (!Number.isInteger(input.price) || input.price < 0) return 'Price must be a whole number of rupees (no paise)'
+    if (input.sponsoredPrice !== null && (!Number.isInteger(input.sponsoredPrice) || input.sponsoredPrice < 0))
+      return 'Sponsored price must be a whole number of rupees (no paise)'
     if (items.value.some((i) => i.id !== id && normalize(i.name) === normalize(name)))
       return 'An item with this name already exists'
     return null
