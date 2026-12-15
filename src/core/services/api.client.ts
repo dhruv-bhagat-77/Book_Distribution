@@ -56,11 +56,52 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   return (res.status === 204 ? undefined : await res.json()) as T
 }
 
+/** Admin-only change (multipart upload or delete): needs the day pass and the admin password. */
+async function adminRequest<T>(method: 'PUT' | 'DELETE', path: string, password: string, body?: FormData): Promise<T> {
+  let res: Response
+  try {
+    res = await fetch(BASE + path, {
+      method,
+      headers: { Authorization: `Bearer ${getToken()}`, 'X-Admin-Password': password },
+      body,
+    })
+  } catch {
+    throw new ApiError("Can't reach the server. Check your internet connection.", 0)
+  }
+  if (res.status === 401) onUnauthorized()
+  if (!res.ok) {
+    let message = `Request failed (${res.status})`
+    try {
+      message = ((await res.json()) as { error?: string }).error ?? message
+    } catch {
+      // body was not JSON
+    }
+    throw new ApiError(message, res.status)
+  }
+  return (res.status === 204 ? undefined : await res.json()) as T
+}
+
+/** Downloads a protected image (e.g. the payment QR) as a local object URL. */
+async function getImageUrl(path: string): Promise<string> {
+  let res: Response
+  try {
+    res = await fetch(BASE + path, { headers: { Authorization: `Bearer ${getToken()}` } })
+  } catch {
+    throw new ApiError("Can't reach the server. Check your internet connection.", 0)
+  }
+  if (res.status === 401) onUnauthorized()
+  if (!res.ok) throw new ApiError(`Image not available (${res.status})`, res.status)
+  return URL.createObjectURL(await res.blob())
+}
+
 export const api = {
   get: <T>(path: string) => request<T>('GET', path),
   post: <T>(path: string, body: unknown) => request<T>('POST', path, body),
   put: <T>(path: string, body: unknown) => request<T>('PUT', path, body),
   delete: (path: string) => request<void>('DELETE', path),
+  imageUrl: getImageUrl,
+  adminPut: <T>(path: string, password: string, body: FormData) => adminRequest<T>('PUT', path, password, body),
+  adminDelete: (path: string, password: string) => adminRequest<void>('DELETE', path, password),
 }
 
 /** Why a PIN or admin password was not accepted. */
@@ -101,9 +142,16 @@ export interface DayDto {
   gpayReceived: number | null
 }
 
+/** The payment QR without its image; updatedAt changes on every upload. */
+export interface PaymentQrInfo {
+  label: string
+  updatedAt: number
+}
+
 export interface Snapshot {
   items: Item[]
   purchases: Purchase[]
   sales: Sale[]
   days: DayDto[]
+  paymentQr?: PaymentQrInfo | null
 }

@@ -754,3 +754,66 @@ tr.total-row td {
 .narrow-panel {
   max-width: 520px;
 }
+
+/* payment QR */
+.qr-image {
+  display: grid;
+  place-items: center;
+  padding: 14px;
+  background: #fff;
+  border-radius: var(--radius-sm);
+  min-height: 120px;
+}
+.qr-image img {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  height: auto;
+}
+.qr-image.small img {
+  max-width: 220px;
+}
+.qr-image .note,
+.qr-image .hint {
+  color: #333;
+}
+.qr-label {
+  text-align: center;
+  font-weight: 700;
+}
+.qr-dialog {
+  width: min(420px, 94vw);
+  max-height: 96vh;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: #fff;
+  color: #1b1240;
+}
+.qr-dialog::backdrop {
+  background: rgba(10, 6, 30, 0.75);
+  backdrop-filter: blur(4px);
+}
+.qr-sheet {
+  display: grid;
+  gap: 10px;
+  padding: 20px;
+  text-align: center;
+}
+.qr-sheet .qr-image {
+  padding: 0;
+}
+.qr-amount {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: 30px;
+  font-weight: 800;
+}
+.qr-detail {
+  margin: 0;
+  font-size: 13px;
+  color: #5a5470;
+}
+.qr-show {
+  justify-self: start;
+}

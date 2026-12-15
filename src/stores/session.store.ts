@@ -4,6 +4,7 @@ import { SYNC_INTERVAL_MS } from '@/core/constants'
 import { api, configureApi, errorMessage, login, type AuthFailure, type Snapshot } from '@/core/services/api.client'
 import { loadPass, savePass, type DayPass } from '@/core/services/storage.service'
 import { useCashStore } from './cash.store'
+import { usePaymentQrStore } from './paymentQr.store'
 import { useItemsStore } from './items.store'
 import { usePurchasesStore } from './purchases.store'
 import { useSalesStore } from './sales.store'
@@ -49,6 +50,7 @@ export const useSessionStore = defineStore('session', () => {
       usePurchasesStore().setAll(snap.purchases)
       useSalesStore().setAll(snap.sales)
       useCashStore().setAllDays(snap.days)
+      usePaymentQrStore().setInfo(snap.paymentQr ?? null)
       online.value = true
       lastSync.value = Date.now()
       status.value = 'ready'

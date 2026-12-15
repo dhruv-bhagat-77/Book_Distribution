@@ -4,8 +4,9 @@ import type { PaymentMode, PriceType, Sale, SaleInput } from '@/core/types'
 import { PAYMENT_MODES, PRICE_TYPES } from '@/core/constants'
 import { lineTotal, priceFor, stockLabel, stockOfType } from '@/core/utils/calc'
 import { formatMoney, formatNumber, todayISO } from '@/core/utils/format'
-import { useInventoryStore, useItemsStore, useSalesStore, useUiStore } from '@/stores'
+import { useInventoryStore, useItemsStore, usePaymentQrStore, useSalesStore, useUiStore } from '@/stores'
 import SegmentedControl from '@/components/ui/SegmentedControl.vue'
+import PaymentQrDialog from '@/features/payments/components/PaymentQrDialog.vue'
 import { usePeople } from '@/composables/usePeople'
 
 const props = defineProps<{ editing: Sale | null }>()
@@ -17,6 +18,8 @@ const salesStore = useSalesStore()
 const ui = useUiStore()
 const saving = ref(false)
 const people = usePeople()
+const paymentQr = usePaymentQrStore()
+const qrOpen = ref(false)
 
 const blank = (paymentMode: PaymentMode = 'Cash') => ({
   itemId: '',
@@ -65,6 +68,9 @@ const priceLabel = (type: PriceType): string => {
 }
 
 const total = computed(() => lineTotal(Number(form.qty) || 0, Number(form.unitPrice) || 0))
+const qrDetail = computed(() =>
+  selectedItem.value && Number(form.qty) > 0 ? `${formatNumber(Number(form.qty))} × ${selectedItem.value.name}` : '',
+)
 // stock of the chosen type: sponsored sales use sponsored copies, regular sales regular copies
 const available = computed(() =>
   form.itemId ? inventory.available(form.itemId, form.priceType, props.editing?.id) : null,
@@ -148,9 +154,15 @@ async function submit(): Promise<void> {
       Payment
       <SegmentedControl v-model="form.paymentMode" :options="PAYMENT_MODES" name="paymentMode" label="Payment mode" />
     </div>
-    <label v-if="form.paymentMode === 'GPay'" class="field">
-      GPay / UPI reference (optional)<input v-model="form.paymentRef" placeholder="Transaction ID" />
-    </label>
+    <template v-if="form.paymentMode === 'GPay'">
+      <button v-if="paymentQr.info" type="button" class="btn ghost qr-show" @click="qrOpen = true">
+        Show payment QR{{ total > 0 ? ` · ${formatMoney(total)}` : '' }}
+      </button>
+      <p v-else class="note">No payment QR yet. An admin can add one under Admin → Payment QR.</p>
+      <label class="field">
+        GPay / UPI reference (optional)<input v-model="form.paymentRef" placeholder="Transaction ID" />
+      </label>
+    </template>
 
     <div class="row2">
       <label class="field">
@@ -164,6 +176,8 @@ async function submit(): Promise<void> {
       <span>Date<span class="req" aria-hidden="true">*</span></span><input v-model="form.date" type="date" required /></label>
 
     <div class="total"><span>Total (qty × price)</span><b>{{ formatMoney(total) }}</b></div>
+
+    <PaymentQrDialog :open="qrOpen" :amount="total" :detail="qrDetail" @close="qrOpen = false" />
 
     <div class="btns">
       <button type="submit" class="btn primary" :disabled="overStock || saving">{{ editing ? 'Save changes' : 'Add sale' }}</button>

@@ -55,6 +55,12 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/features/session/DailyPinView.vue'),
         meta: { title: 'Daily PIN' },
       },
+      {
+        path: 'payment-qr',
+        name: 'payment-qr',
+        component: () => import('@/features/payments/views/PaymentQrView.vue'),
+        meta: { title: 'Payment QR' },
+      },
     ],
   },
   { path: '/:pathMatch(.*)*', redirect: '/' },
